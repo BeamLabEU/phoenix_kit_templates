@@ -21,12 +21,17 @@ defmodule PhoenixKit.Templates.CSP do
   end
 
   @doc """
-  `html` with `nonce="…"` on its `<style>` tags that have none, for a preview.
+  `html` with `nonce="…"` first on each of its `<style>` tags, for a preview.
 
   A message that has `<script`, `<svg`, `<math`, `<iframe`, `<frame`,
   `<object`, `<embed`, `<select` or `<template` in it anywhere, in any case of
   letters, is left as it is; otherwise the nonce is added only to `<style>`
   opening tags. Without a nonce, `html` is left as it is too.
+
+  A tag that has a `nonce` of its own gets the page's all the same: HTML keeps
+  the first of two attributes with one name, so the page's, written first,
+  is the one read. The message's own could not match this page's anyway, and
+  a mail client, which applies no policy, shows that style.
 
   What this costs is cosmetic: such a message (the text in a comment is enough)
   previews unstyled, and so do the styles from a part of a few million bytes on.
@@ -106,24 +111,10 @@ defmodule PhoenixKit.Templates.CSP do
     Regex.replace(@token, html, fn
       token, opening, name, rest, close, content ->
         # `close` is empty for a tag cut off by the end of the input.
-        if String.downcase(name) == "style" and close == ">" and not nonced?(rest <> close),
+        if String.downcase(name) == "style" and close == ">",
           do: opening <> attribute <> rest <> close <> content,
           else: token
     end)
-  end
-
-  # `rest` is the opening tag after its name. It is read one attribute at a
-  # time, as HTML does, so that only an attribute named `nonce` counts: not a
-  # value, and not the end of another name. A quoted value ends its attribute,
-  # with or without a space after it; a `=` where a name begins is part of the
-  # name.
-  defp nonced?(rest) do
-    ~r/
-      ([^ \t\n\f\r\/>][^ \t\n\f\r\/>=]*+)
-      (?:[ \t\n\f\r]*+=[ \t\n\f\r]*+(?:"[^"]*+"|'[^']*+'|[^ \t\n\f\r>]*+))?+
-    /x
-    |> Regex.scan(rest, capture: :all_but_first)
-    |> Enum.any?(fn [name] -> String.downcase(name) == "nonce" end)
   end
 
   # The one call into PhoenixKit.

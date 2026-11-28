@@ -65,17 +65,18 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
       * `:style_nonce` — the page's Content-Security-Policy nonce for styles,
         for a host whose policy allows inline styles by nonce only. The
         preview's `<iframe srcdoc>` inherits the page's policy, so the nonce is
-        put on every `<style>` tag of the previewed HTML that has none —
-        in the preview only, never in the files or in what the renderer
-        returns. HTML with `<script`, `<svg`, `<math`, `<iframe`, `<frame`,
-        `<object`, `<embed`, `<select` or `<template` anywhere in it (any case)
-        gets no nonce at all and so shows unstyled; in any other HTML the nonce
-        is added only to `<style>` opening tags. Left out (or not a non-empty
-        string), the nonce of `PhoenixKitWeb.CSP` is used where PhoenixKit has that module; in a LiveView of the host's
-        own that needs PhoenixKit's `on_mount PhoenixKitWeb.CSP` and its nonces
-        in the session. With neither, the HTML is shown as it is. `style="…"`
-        attributes take no nonce: the policy has to allow them
-        (`style-src-attr 'unsafe-inline'`).
+        put first on every `<style>` tag of the previewed HTML (a `nonce` the
+        tag has of its own is then ignored by the browser) — in the preview
+        only, never in the files or in what the renderer returns. HTML with
+        `<script`, `<svg`, `<math`, `<iframe`, `<frame`, `<object`, `<embed`,
+        `<select` or `<template` anywhere in it (any case) gets no nonce at
+        all and so shows unstyled; in any other HTML the nonce is added only
+        to `<style>` opening tags. Left out (or not a non-empty string), the
+        nonce of `PhoenixKitWeb.CSP` is used where PhoenixKit has that module;
+        in a LiveView of the host's own that needs PhoenixKit's
+        `on_mount PhoenixKitWeb.CSP` and its nonces in the session. With
+        neither, the HTML is shown as it is. `style="…"` attributes take no
+        nonce: the policy has to allow them (`style-src-attr 'unsafe-inline'`).
       * `:sample_variables` — the variables a template may use, as a map of
         name to a sample value. Listed beside the editor, and any placeholder
         in the current template that is not among them is flagged. The one map
@@ -1331,12 +1332,16 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
     attr :myself, :any, required: true
 
     defp preview_pane(%{result: {:ok, subject, html, text}} = assigns) do
+      show_html? = text == :none or assigns.tab == :html
+
       assigns =
         assign(assigns,
           subject: subject,
-          html: CSP.stamp_styles(html, assigns.nonce),
+          # Stamped only while it is shown: the Text tab drops the frame, so
+          # nothing would use it.
+          html: if(show_html?, do: CSP.stamp_styles(html, assigns.nonce), else: html),
           text: text,
-          show_html?: text == :none or assigns.tab == :html
+          show_html?: show_html?
         )
 
       ~H"""

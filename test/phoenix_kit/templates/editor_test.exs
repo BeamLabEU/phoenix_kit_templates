@@ -78,6 +78,9 @@ defmodule PhoenixKit.Templates.EditorTest do
     def preview_styled(_name, _locale),
       do: {"S", "<style>p{color:red}</style><p>Styled</p>"}
 
+    def preview_styled_text(_name, _locale),
+      do: {"S", "<style nonce=own>p{color:red}</style><p>Styled</p>", "Styled"}
+
     def preview_scripted(_name, _locale),
       do: {"S", "<style>p{color:red}</style><p>Styled</p><script>x()</script>"}
 
@@ -870,6 +873,21 @@ defmodule PhoenixKit.Templates.EditorTest do
       select(view, "order_offer")
 
       assert srcdoc(view) == ~s|<style nonce="abc123">p{color:red}</style><p>Styled</p>|
+    end
+
+    test "puts the page's nonce ahead of the message's own, on both tabs", %{tmp_dir: root} do
+      seed(root)
+      view = mount_editor(root, %{preview: {Host, :preview_styled_text}, style_nonce: "abc123"})
+      select(view, "order_offer")
+
+      stamped = ~s|<style nonce="abc123" nonce=own>p{color:red}</style><p>Styled</p>|
+      assert srcdoc(view) == stamped
+
+      view |> element("#editor-preview-tab-text") |> render_click()
+      refute has_element?(view, "#editor-preview iframe")
+
+      view |> element("#editor-preview-tab-html") |> render_click()
+      assert srcdoc(view) == stamped
     end
 
     test "shows a message with a script in it unstamped", %{tmp_dir: root} do

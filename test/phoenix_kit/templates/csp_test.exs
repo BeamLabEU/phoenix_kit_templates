@@ -30,30 +30,19 @@ defmodule PhoenixKit.Templates.CSPTest do
                ~s|<style nonce="n1" media="(width > 600px)">a{}</style>|
     end
 
-    test "leaves a tag that already has a nonce alone" do
-      for html <- [
-            ~s(<style nonce="own">a{}</style>),
-            ~s(<style type="text/css" NONCE='own'>a{}</style>),
-            ~s(<style nonce=own>a{}</style>),
-            ~s(<style\nnonce = "own">a{}</style>)
-          ] do
-        assert CSP.stamp_styles(html, "n1") == html
-      end
-    end
-
-    # A quoted value ends its attribute: the next one needs no space before it.
-    test "finds a nonce written right after a quoted value" do
-      for html <- [
-            ~s(<style media="print"nonce=other>a{}</style>),
-            ~s(<style data-a='x'nonce="y">a{}</style>),
-            ~s(<style/nonce=own>a{}</style>)
-          ] do
-        assert CSP.stamp_styles(html, "n1") == html
-      end
-    end
-
-    test "does not take another attribute or a value for a nonce" do
+    # HTML keeps the first of two attributes with one name, so the page's nonce,
+    # written first, is the one a browser reads whatever the tag already has.
+    test "puts the page's nonce first, whatever nonce the tag has of its own" do
       for attributes <- [
+            ~s( nonce="own"),
+            ~s( type="text/css" NONCE='own'),
+            " nonce=own",
+            ~s(\nnonce = "own"),
+            " nonce",
+            ~s( nonce=""),
+            ~s( media="print"nonce=other),
+            ~s( data-a='x'nonce="y"),
+            "/nonce=own",
             ~s( data-nonce="x" title="a nonce here"),
             ~s( title="nonce"),
             " data-nonce=x",
@@ -64,8 +53,14 @@ defmodule PhoenixKit.Templates.CSPTest do
             ~s( ="x"nonce),
             ~s( a="1"="x"nonce)
           ] do
-        assert CSP.stamp_styles("<style#{attributes}>a{}</style>", "n1") ==
-                 ~s(<style nonce="n1"#{attributes}>a{}</style>)
+        stamped = CSP.stamp_styles("<style#{attributes}>a{}</style>", "n1")
+
+        assert stamped == ~s(<style nonce="n1"#{attributes}>a{}</style>)
+
+        assert stamped
+               |> LazyHTML.from_document()
+               |> LazyHTML.query("style")
+               |> LazyHTML.attribute("nonce") == ["n1"]
       end
     end
 
