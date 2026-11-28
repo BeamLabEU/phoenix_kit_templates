@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.2.6 - 2026-11-28
+
+### Added
+
+- **Editor: the preview works under a nonce Content-Security-Policy.** The
+  preview's `<iframe srcdoc>` inherits the page's policy, so under one that
+  allows inline styles by nonce only, a previewed message's `<style>` tags
+  were blocked. A new `style_nonce` attribute takes the page's nonce. Without
+  it, the editor uses `PhoenixKitWeb.CSP`'s nonce where PhoenixKit has that
+  module (found at run time; this package still depends on neither). The nonce
+  is put first on each `<style>` opening tag, ahead of any `nonce` the message
+  has of its own. It goes into the preview only, never into the files, the
+  renderer's cache or what the renderer returns. HTML with `<script`, `<svg`,
+  `<math`, `<iframe`, `<frame`, `<object`, `<embed`, `<select` or `<template`
+  anywhere in it (any case, comments included) is shown unstamped. The markup
+  is read in linear time, so long or unclosed messages do not slow the editor
+  down. `style="…"` attributes take no nonce: the host's `style-src-attr` has
+  to allow them. The editor itself renders no inline `<style>`, `<script>` or
+  event handler.
+
+### Changed
+
+- Dependency updates (dev and test only: `ex_doc`, `lazy_html`, `phoenix`,
+  `phoenix_live_view`, `plug`, `telemetry`).
+
 ## 0.2.5 - 2026-11-15
 
 ### Added
