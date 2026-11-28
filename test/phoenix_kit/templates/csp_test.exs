@@ -283,15 +283,15 @@ defmodule PhoenixKit.Templates.CSPTest do
     end
 
     test "stamps large messages" do
-      big = String.duplicate("a", 1_000_000)
+      big = String.duplicate("a", 8_000_000)
 
       for before <- [
             "<!--#{big}-->",
             ~s(<img src="data:image/png;base64,#{big}">),
             "<style>#{big}</style>"
           ] do
-        assert CSP.stamp_styles(before <> "<style>b{}</style>", "n1") =~
-                 ~s(<style nonce="n1">b{}</style>)
+        stamped = CSP.stamp_styles(before <> "<style>b{}</style>", "n1")
+        assert String.ends_with?(stamped, ~s(<style nonce="n1">b{}</style>))
       end
     end
 

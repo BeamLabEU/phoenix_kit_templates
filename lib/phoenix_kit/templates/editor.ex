@@ -70,7 +70,7 @@ if Code.ensure_loaded?(Phoenix.LiveComponent) do
         only, never in the files or in what the renderer returns. HTML with
         `<script`, `<svg`, `<math`, `<iframe`, `<frame`, `<object`, `<embed`,
         `<select` or `<template` anywhere in it (any case) gets no nonce at
-        all and so shows unstyled; in any other HTML the nonce is added only
+        all. In other HTML the nonce is added only
         to `<style>` opening tags. Left out (or not a non-empty string), the
         nonce of `PhoenixKitWeb.CSP` is used where PhoenixKit has that module;
         in a LiveView of the host's own that needs PhoenixKit's

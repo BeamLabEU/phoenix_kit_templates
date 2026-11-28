@@ -34,7 +34,8 @@ defmodule PhoenixKit.Templates.CSP do
   a mail client, which applies no policy, shows that style.
 
   What this costs is cosmetic: such a message (the text in a comment is enough)
-  previews unstyled, and so do the styles from a part of a few million bytes on.
+  receives no preview nonce. If PCRE reaches its match limit, later styles
+  also keep their original markup.
 
   For a preview only: a nonce belongs to one page, so it is never written into
   a file, a cache or a message that is sent. The frame that shows it must not
@@ -84,8 +85,8 @@ defmodule PhoenixKit.Templates.CSP do
   # end may also be the end of the input. One that failed there would be tried
   # again from every later opener, in time growing with the square of the size.
   #
-  # PCRE gives up on a token of a few million bytes (its match limit). The scan
-  # stops there: the styles from that token on stay unstamped, nothing is lost.
+  # Consume runs of ordinary comment and raw text together. Checking for an
+  # end delimiter at every byte exhausts PCRE's match limit on long emails.
   #
   # This is HTML's tokenizer, in part, and no parser. What would put it out of
   # step with a browser never reaches it: see `leave_alone?/1`.
@@ -97,12 +98,12 @@ defmodule PhoenixKit.Templates.CSP do
   """
 
   @token ~r/
-      <!--(?:-?>|.*?(?:--!?>|\z))
+      <!--(?:-?>|(?:[^-]++|-(?!-!?>))*+(?:--!?>|\z))
       | <plaintext(?=[ \t\n\f\r\/>]).*+
       | (<(style|textarea|title|xmp|noembed|noframes)(?=[ \t\n\f\r\/>]))
         (#{@attributes})
         (>|\z)
-        (.*?(?=<\/\2[ \t\n\f\r\/>]|\z))
+        ((?:[^<]++|<(?!\/\2[ \t\n\f\r\/>]))*+)
       | <\/?[a-z][^ \t\n\f\r\/>]*+ #{@attributes} (?:>|\z)
       | <[!?\/][^>]*+(?:>|\z)
     /isx

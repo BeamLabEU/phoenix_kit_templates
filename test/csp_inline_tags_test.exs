@@ -97,7 +97,8 @@ defmodule PhoenixKit.Templates.CSPInlineTagsTest do
             ~w(touchstart touchend touchmove pointerdown pointerup pointermove) ++
             ~w(dragstart dragend dragover dragenter dragleave animationend transitionend)
   @handler Regex.compile!(
-             "\\son(?!ly=)[a-z]+=[\"'{]|\\son(?:#{Enum.join(@events, "|")})\\s*=\\s*[\"'{]"
+             "\\son(?!ly=)[a-z]+=[\"'{]|\\son(?:#{Enum.join(@events, "|")})\\s*=\\s*[\"'{]",
+             "i"
            )
   @js_url ~r/\b(?:href|src|action|formaction)\s*=\s*["'{]\s*["']?\s*javascript:/i
 
@@ -118,6 +119,7 @@ defmodule PhoenixKit.Templates.CSPInlineTagsTest do
     assert ~s[<ul onclick="x()">] =~ @handler
     assert ~s(<div onclick={@x}>) =~ @handler
     assert ~s(<img onerror = 'x'>) =~ @handler
+    assert ~s(<img ONERROR = 'x'>) =~ @handler
     assert ~s[<a href="javascript:void(0)">] =~ @js_url
     refute ~s(<button phx-click="go">) =~ @handler
     refute ~s(<.table only={@only}>) =~ @handler
