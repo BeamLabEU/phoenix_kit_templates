@@ -160,8 +160,8 @@ be safe to join onto a path.
 The database schema this replaces carried both, for a reason that no longer
 exists: `name` identified the template while `slug` addressed the admin
 editor's routes (`…/templates/:slug`), and `display_name` labelled its list
-view. Nothing here routes by slug — the editor component (see below)
-addresses a template by its name — so a second identifier addresses nothing. A
+view. Nothing here routes by slug — an editor addresses a template by its
+name — so a second identifier addresses nothing. A
 human-readable label, if one is ever wanted, is a Gettext call in the sending
 package rather than a stored column — the same place its subject and body
 already live. A host that edits its own files can keep one as a `label` file
@@ -227,8 +227,7 @@ so on).
 ## Editing override files
 
 Override files normally arrive through the host's repository. A host that wants
-to edit its own from an admin screen gets a write API on one root, and an
-optional editor component on top of it.
+to edit its own from an admin screen gets a write API on one root.
 
 ### Write API
 
@@ -263,79 +262,18 @@ Overrides.list(root)
   parts — a host's own files beside them travel with the copy — and returns
   the new directory and its files.
 
-### Editor component
+### An editor
 
-`PhoenixKit.Templates.Editor` is a `Phoenix.LiveComponent`, compiled only when
-the host has `phoenix_live_view` (an optional dependency of this package). It
-does not depend on PhoenixKit; its markup uses daisyUI classes, so a Tailwind
-host adds this package's `lib/` to its sources.
-
-```heex
-<.live_component
-  module={PhoenixKit.Templates.Editor}
-  id="email-templates"
-  root={MyApp.EmailTemplates.root()}
-  editable={true}
-  name_prefixes={["order_", "_header-shop", "_footer-shop"]}
-  locales={["et", "ru", "en"]}
-  preview={{MyApp.EmailPreview, :preview}}
-  sample_variables={%{"order_number" => "37"}}
-  after_write={{MyApp.EmailTemplates, :after_write}}
-  after_change={{MyApp.EmailTemplates, :after_change}}
-  convert={%{to_text: {MyApp.Mail, :to_text}, markdown_to_html: {MyApp.Mail, :md_to_html}}}
-/>
-```
-
-It lists the templates under `name_prefixes` (shared `_`-prefixed parts in a
-group of their own), edits `label`, `subject`, `text`, `markdown` and `html`
-per language, creates a template empty or as a copy, and deletes one after a
-confirmation. `name_prefixes` limits what it may write as well as what it
-shows; `editable={false}` makes it read-only. `preview(name, locale)` returns
-`{subject, html}` or `{subject, html, text}` as strings (or `nil`); the HTML is
-shown in an `<iframe sandbox>` that cannot run scripts, and a text version adds
-a *Text* tab beside it. Under a Content-Security-Policy that allows inline
-styles by nonce only, the preview's `<style>` tags get the page's nonce: pass it
-as `style_nonce` or let the editor use PhoenixKit’s page nonce. The editor skips
-stamping if the HTML contains `<script`, `<svg`, `<math`, `<iframe`, `<frame`,
-`<object`, `<embed`, `<select` or `<template` anywhere, even in a comment and
-in any letter case. The host’s `style-src-attr` policy governs inline
-`style="…"` attributes. `after_write` receives the paths a save
-or copy created; `after_change` receives the template's name after any change
-on disk — a save that wrote or deleted files, a copy, a deleted template. If a
-callback or `preview` fails, the editor shows the error instead of crashing and
-logs it. `sample_variables` is one map for every template, so include the
-layout's variables if headers and footers use them. Each language tab is saved
-on its own. A part the user left alone is never written back over another
-session's change; an edited part wins, with no check that the file changed
-meanwhile. The callbacks run in the LiveView's process — keep them fast. The
-interface text is English. The full list of attributes is in the module docs.
-
-`convert` is optional; each converter adds a button to the form (none when
-read-only). `to_text(:markdown | :html, source)` backs *Fill text from
-content*: the form's Markdown if it is not blank, else its HTML, as plain text
-in the Text field. `markdown_to_html(markdown)` backs *Markdown → HTML*: the
-form's Markdown rendered into the HTML field. A converter returns a string or
-`{:error, reason}`. Nothing is saved: the result waits in the form, with the
-user's other unsaved fields as they were, and Save writes it like any edited
-part. Placeholders are passed as typed, and a converter should give them back
-as they are — `{{name}}` is for the message to fill in later: not substituted,
-and in a link target (`[Pay]({{url}})`) neither percent-encoded nor dropped. A
-Markdown renderer called with no variables may do either to a link target (see
-"`markdown` and `layout` are found, not interpreted" above), so protect
-placeholders through it. The buttons submit the form with an `action` value
-that LiveView's client sends from `phoenix_live_view` 1.0 on, this package's
-minimum (`~> 1.0`; tested on 1.2.12); Save is the first button, and a submit
-that names none saves.
-
-The editor is compiled only when `phoenix_live_view` is present at the time
-this package is compiled: a host that adds LiveView later needs
-`mix deps.compile phoenix_kit_templates --force` to get it.
+This package ships no user interface. The admin page that edits these files in
+a PhoenixKit application is a package of its own,
+[`phoenix_kit_templates_editor`](https://github.com/BeamLabEU/phoenix_kit_templates_editor),
+built on the write API above. The LiveView component this package carried up to
+0.2.6 (`PhoenixKit.Templates.Editor`) moved there and is no longer here.
 
 ## No runtime dependencies
 
 Deliberate: `phoenix_kit` depends on this package, so anything pulled in here
-lands upstream of the entire tree. `phoenix_live_view` is optional and used
-only by the editor component.
+lands upstream of the entire tree.
 
 ## License
 

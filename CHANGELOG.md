@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- **`PhoenixKit.Templates.Editor`**, the LiveView editor component, and its
+  internal `PhoenixKit.Templates.CSP` helper. The editor lives in
+  [`phoenix_kit_templates_editor`](https://github.com/BeamLabEU/phoenix_kit_templates_editor)
+  (`PhoenixKitTemplatesEditor.Web.Editor`), which took it over at 0.2.4 and has
+  been the maintained copy since. A host that mounted this package's component
+  switches to that package. The write API it was built on
+  (`PhoenixKit.Templates.Overrides`) is unchanged.
+- The optional `phoenix_live_view` dependency: the package has no optional
+  dependencies left, and no markup or LiveView code.
+
 ## 0.2.6 - 2026-11-28
 
 ### Added
